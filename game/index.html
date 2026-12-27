@@ -1,0 +1,72 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>Dead Letter • Pier 13</title>
+<style>
+@font-face{font-family:pixel;src:url(pixel.ttf)}@font-face{font-family:vt;src:url(vt.ttf)}
+*{box-sizing:border-box}body{margin:0;background:#090817;color:#fff2da;min-height:100dvh;display:grid;place-items:center;font:clamp(18px,1.9vw,32px) vt}
+main{width:min(100vw,144dvh);background:#15132a;container-type:inline-size;box-shadow:0 0 70px #03020c}
+header,footer,nav,#bag,b{display:flex;align-items:center;gap:1cqw}
+header,footer{padding:0 2.3cqw;background:linear-gradient(#1e1935,#100f21);border-color:#574264}
+header{height:5.5cqw;justify-content:space-between;border-bottom:3px solid #594063}
+b{font:2.65cqw pixel;color:#ffd580;text-shadow:0 3px #8e4137}
+#place{position:absolute;left:50%;transform:translateX(-50%);font:1.55cqw pixel;color:#e4d5fa}
+em{color:#f0a85a;font-style:normal}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
+svg{display:block;width:2cqw;height:2cqw;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+nav button{padding:.45cqw;color:#ebdafa}
+button:hover,button:focus-visible{color:#ffcf6b}
+section{position:relative;aspect-ratio:1672/941;background:url(pier.png) center/cover}
+canvas{width:100%;height:100%;display:block}
+.hot{position:absolute}
+.hot:hover:after,.hot:focus-visible:after,.show .hot:after{content:attr(aria-label);background:#100d23ee;color:#ffda84;white-space:nowrap;padding:.2em .5em;border:2px solid #77608b;font:1.7cqw vt}
+footer{min-height:7.7cqw;border-top:3px solid #875575;justify-content:space-between;padding-block:.7cqw}
+#speech{font:2cqw/1 vt;max-width:65%}
+strong{display:block;color:#66ead9;font:1.55cqw pixel;margin-bottom:.35em}
+.slot{width:5.45cqw;aspect-ratio:1;background:#0d0c1b;border:2px solid #544569;box-shadow:inset 0 3px #060513,0 2px #29223f;border-radius:5px;display:grid;place-items:center}
+.slot svg,b svg{width:3.7cqw;height:3.7cqw;stroke:none;shape-rendering:crispEdges}
+.slot:hover,.selected{border-color:#ffc56a;background:#38243a}
+#choices,dialog{background:#151127f7;border:3px solid #af775c;box-shadow:0 0 0 4px #100f21;color:inherit;padding:1em}
+#choices{position:absolute;bottom:4%;left:50%;transform:translateX(-50%);width:max-content;max-width:95%;font:1.9cqw vt}
+#choices:empty{display:none}
+#choices button{display:block;padding:.2em}
+#choices button:before{content:'›  ';color:#ffa856}
+dialog{width:min(90%,510px);text-align:center}dialog::backdrop{background:#090518aa}dialog button{color:#ffd580}h2{font:1.2em pixel;color:#77efdf}
+button{touch-action:manipulation}
+@media(orientation:portrait){
+ main{width:min(100vw,48dvh)}
+ section{aspect-ratio:2/3;background-image:url(portrait.png)}
+ header{height:13cqw;padding:0 2cqw}
+ b{font-size:4.6cqw}b svg{width:7cqw;height:7cqw}
+ #place{font-size:3.2cqw;left:53%}
+ nav{gap:0}nav button{padding:2.3cqw}
+ svg{width:6cqw;height:6cqw}
+ footer{display:block;padding:2cqw 4cqw 3cqw}
+ #speech{font-size:5.2cqw;min-height:24cqw;max-width:none}
+ strong{font-size:4cqw;margin-bottom:1cqw}
+ .slot{width:14cqw}.slot svg{width:10cqw}
+ #bag{justify-content:center;gap:4cqw}
+ #choices{font-size:5.5cqw;padding:2cqw 5cqw;bottom:3%;min-width:65%}
+ #choices button{min-height:11cqw;width:100%;text-align:left}
+ .hot:is(:hover,:focus-visible):after,.show .hot:after{font-size:4cqw;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;padding:.1em .25em}
+ .show .hot:nth-of-type(1):after{top:65%}
+ dialog{font-size:22px}dialog button{padding:8px}
+}
+.pulse,.chime{position:absolute;pointer-events:none;left:50%;top:50%;z-index:1}
+.pulse{width:clamp(30px,5cqw,68px);aspect-ratio:1;border-radius:100%;border:2px solid #fff2ab;box-shadow:0 0 14px #ffc253;translate:-50% -50%}
+.chime{color:#fff7ae;text-shadow:0 0 8px orange;font:clamp(20px,3cqw,40px) vt;translate:-50% -120%}
+@media(prefers-reduced-motion:no-preference){
+ .selected svg{animation:float 1.6s ease-in-out infinite alternate}
+ @keyframes float{to{transform:translateY(-7%) rotate(-6deg)}}
+ dialog[open],#choices:not(:empty){animation:arrive .18s ease-out}
+ @keyframes arrive{from{opacity:0;translate:0 8px}}
+}
+</style>
+<main>
+<header><b id=title>Dead Letter</b><span id=place><em>✦</em> &nbsp; Pier 13 &nbsp; <em>✦</em></span>
+<nav>
+<button title="Reveal hotspots (Space)" id=eye><svg viewBox="0 0 24 24"><path d="M2 12Q12 -4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+<button title="How to play and hints" id=help><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4 3l-1 1v1m0 3v.1"/></svg></button>
+<button title="Fullscreen" id=full><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button>
+</nav></header>
+<section><canvas width=1672 height=941></canvas><div id=choices></div></section>
+<footer><div id=speech aria-live=polite></div><div id=bag></div></footer>
+<dialog></dialog></main>
+<script type=module src="bridge.js"></script></html>
