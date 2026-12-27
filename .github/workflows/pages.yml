@@ -1,4 +1,4 @@
-name: Deploy Dead Letter to Cloudflare Pages
+name: Publish Dead Letter to GitHub Pages
 on:
   push:
     branches: [main]
@@ -7,13 +7,14 @@ on:
       - '*.rs'
       - '*.wgsl'
       - 'build.sh'
+      - 'Dead-Letter.zip'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: cloudflare-pages-production
+  group: github-pages
   cancel-in-progress: false
 
 jobs:
@@ -23,53 +24,38 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Build the browser game
+      - name: Build the game for the browser
+        shell: bash
         run: |
           set -eu
+          if [[ ! -f main.rs && -f Dead-Letter.zip ]]; then
+            python3 -m zipfile -e Dead-Letter.zip "$RUNNER_TEMP/dead-letter"
+            cd "$RUNNER_TEMP/dead-letter"
+          fi
+          if [[ ! -f main.rs || ! -f build.sh ]]; then
+            echo "::error::Add the game source or Dead-Letter.zip at the repository root."
+            exit 1
+          fi
           rustup target add wasm32-unknown-unknown
           sh build.sh
           for file in index.html bridge.js sprites.js story.wasm pier.png portrait.png pixel.ttf vt.ttf; do
             test -s "game/$file" || { echo "::error::Missing game/$file"; exit 1; }
           done
-      - uses: actions/upload-artifact@v4
+          cp -R game "$RUNNER_TEMP/site"
+      - uses: actions/upload-pages-artifact@v3
         with:
-          name: game
-          path: game/
-          retention-days: 1
+          path: ${{ runner.temp }}/site
 
   deploy:
     if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
     steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: game
-          path: game
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Install the Cloudflare CLI
-        run: npm install --global wrangler@4
-      - name: Create the Pages project if missing and publish
-        env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT || 'dead-letter' }}
-        run: |
-          set -eu
-          : "${CLOUDFLARE_ACCOUNT_ID:?Set the CLOUDFLARE_ACCOUNT_ID repository secret}"
-          : "${CLOUDFLARE_API_TOKEN:?Set the CLOUDFLARE_API_TOKEN repository secret}"
-          [[ "$PROJECT" =~ ^[a-z0-9][a-z0-9-]*$ ]]
-          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PROJECT"
-          status=$(curl -sS -o project.json -w '%{http_code}' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api")
-          case "$status" in
-            404) wrangler pages project create "$PROJECT" --production-branch main ;;
-            200) jq -e '.success and .result.production_branch == "main" and .result.source == null' project.json >/dev/null || {
-                   echo "::error::Choose a Direct Upload project with production branch main."
-                   exit 1
-                 } ;;
-            *) echo "::error::Cloudflare Pages project lookup failed (HTTP $status)"; exit 1 ;;
-          esac
-          wrangler pages deploy game --project-name "$PROJECT" --branch main --commit-hash "$GITHUB_SHA"
-          curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api" | jq -er '.result.subdomain | "Production URL https://" + .' >> "$GITHUB_STEP_SUMMARY"
+      - id: publish
+        uses: actions/deploy-pages@v4
