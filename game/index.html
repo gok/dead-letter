@@ -15,7 +15,7 @@ nav button{padding:.45cqw;color:#ebdafa}
 button:hover,button:focus-visible{color:#ffcf6b}
 section{position:relative;aspect-ratio:1672/941;background:url(pier.png) center/cover}
 canvas{width:100%;height:100%;display:block}
-.hot{position:absolute}
+.hot{position:absolute;z-index:2}
 .hot:hover:after,.hot:focus-visible:after,.show .hot:after{content:attr(aria-label);background:#100d23ee;color:#ffda84;white-space:nowrap;padding:.2em .5em;border:2px solid #77608b;font:1.7cqw vt}
 footer{min-height:7.7cqw;border-top:3px solid #875575;justify-content:space-between;padding-block:.7cqw}
 #speech{font:2cqw/1 vt;max-width:65%}
@@ -58,6 +58,50 @@ button{touch-action:manipulation}
  dialog[open],#choices:not(:empty){animation:arrive .18s ease-out}
  @keyframes arrive{from{opacity:0;translate:0 8px}}
 }
+
+section{overflow:hidden;isolation:isolate;touch-action:manipulation;cursor:crosshair}
+#pip{z-index:1;position:absolute;width:10%;pointer-events:none;translate:-50% -50%;filter:drop-shadow(0 0 7px #99edff77)}
+#pip svg{width:100%;height:auto;stroke:none;scale:var(--face,1) 1}
+.blink{opacity:0}
+#choices{z-index:5;cursor:default}
+#choices.code{display:flex;gap:.3em;align-items:center;padding:.65em}
+#choices.code button{min-width:1.7em;text-align:center;background:#302541;border:1px solid #745475}
+#choices.code button:before{content:''}
+.route{position:absolute;bottom:2%;background:#120f24ed;color:#ffda86;border:2px solid #a47159;box-shadow:0 2px 0 #0b081c;padding:.25em .65em;font:1.45cqw pixel;z-index:2}
+.route:hover{background:#41294b}
+#left{left:2%}#right{right:2%}
+#beak{position:absolute;width:2.65%;left:84.5%;top:59%;height:8%;pointer-events:none;filter:drop-shadow(1px 2px 1px #10092c)}
+#beak svg{width:100%;height:100%;rotate:38deg;stroke:none}
+section:not([data-room="0"]) canvas{visibility:hidden!important}
+section[data-room="1"]{background-image:url(kiln.webp)}
+section[data-room="2"]{background-image:url(tower.webp)}
+#aura{position:absolute;inset:0;pointer-events:none}
+[data-room="1"] #aura{background:radial-gradient(circle at 42% 59%,#ff7a164d,transparent 18%)}
+[data-room="2"] #aura{background:radial-gradient(circle at 50% 20%,#ffe78a59,transparent 21%)}
+#signal{position:absolute;pointer-events:none;top:32%;left:50%;translate:-50%;font:1.6cqw pixel;color:#ffeda7;background:#251339ed;border:2px solid #bd8349;padding:.3em;white-space:nowrap}
+@media(prefers-reduced-motion:no-preference){
+ #pip svg{animation:bob 2.6s ease-in-out infinite}
+ .blink{animation:blink 4.6s steps(1) infinite}
+ #aura{animation:pulse 2s ease-in-out alternate infinite}
+ #beak svg{animation:sway 2s ease-in-out alternate infinite;transform-origin:50% 20%}
+ @keyframes bob{50%{translate:0 -5%}}
+ @keyframes blink{96%{opacity:1}100%{opacity:0}}
+ @keyframes pulse{to{opacity:.32}}
+ @keyframes sway{to{rotate:55deg}}
+}
+@media(orientation:portrait){
+ #pip{width:20%}
+ #beak{width:7%;left:74%;top:68%;height:6%}
+ #place{font-size:2.8cqw}
+ .route{font-size:4cqw;padding:.55em .7em}
+ #signal{font-size:4.4cqw}
+ #choices.code button{min-width:1.95em}
+ [data-room="1"] #aura{background:radial-gradient(circle at 29% 57%,#ff831956,transparent 24%)}
+}
+.stamp{position:absolute;translate:-50% -50%;padding:10px;z-index:3}
+.stamp span{display:grid;place-items:center;font:clamp(13px,1.4cqw,22px) pixel;color:#fff0b4;background:#7a3543;outline:2px dotted #ffda84;border:2px solid #ffda84;width:1.35em;height:1.55em;box-shadow:0 0 16px #ffbd68;rotate:-12deg}
+#stampToast{position:absolute;left:50%;translate:-50%;top:3%;background:#120f26ed;border:1px solid #ffcf80;color:#ffdf99;padding:.3em .5em;z-index:4;text-align:center;width:max-content;max-width:92%;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){.stamp span{animation:float 1.3s ease-in-out alternate infinite}}
 </style>
 <main>
 <header><b id=title>Dead Letter</b><span id=place><em>✦</em> &nbsp; Pier 13 &nbsp; <em>✦</em></span>

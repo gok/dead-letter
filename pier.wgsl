@@ -51,23 +51,6 @@ fn sparkle(delta:vec2f,phase:f32)->f32{
      if d.x<4.+3.*sin(t*24.+a) && d.y<3. {c=vec3f(1.,.95,.68);}
    }
  }
- // Independent ghost sprite. Reveal the dock just below the trailing hem.
- let eyes=select(vec2f(762.,603.),vec2f(472.,1080.),tall);
- if all(abs(p.xy-eyes-vec2f(22.,74.))<vec2f(140.,204.)){
-   let lift=round(5.+5.*sin(t*2.35)+clock.y*10.);
-   let src=p.xy+vec2f(0.,lift);
-   let ghost=textureLoad(pier,vec2i(src),0);
-   if ghost.a>.5 {
-     c=ghost.rgb;
-     let e=src-eyes;
-     if abs(e.x)<27. && abs(e.y)<23. && fract(t/4.8)>.957 && c.r<.78 {
-       c=select(vec3f(.99,.925,.87),vec3f(.955,.88,.87),e.x>0.);
-       if abs(e.y-2.-e.x*.18)<2.5 {c=vec3f(.065,.04,.11);}
-     }
-   } else if base.a>.5 {
-     c=textureLoad(pier,vec2i(src)+vec2i(0,4),0).rgb*.86;
-   }
- }
  // Boggs closes his eyelids. The gull blinks on its own beat.
  let frog1=select(vec2f(356.,464.),vec2f(280.,811.),tall);
  let frog2=select(vec2f(420.,460.),vec2f(342.,802.),tall);
@@ -78,6 +61,6 @@ fn sparkle(delta:vec2f,phase:f32)->f32{
  if fract(t/3.7+.1)>.955 && distance(p.xy,gull)<8. && abs(p.y-gull.y)>1.5 {c=vec3f(.97,.92,.99);}
  let key=select(vec2f(1424.,619.),vec2f(781.,1121.),tall);
  let bell=select(vec2f(504.,544.),vec2f(415.,880.),tall);
- c+=vec3f(1.,.89,.52)*(sparkle(q-key,t*1.7)+sparkle(q-bell,t*1.9+3.));
+ c+=vec3f(1.,.89,.52)*(clock.z*sparkle(q-key,t*1.7)+sparkle(q-bell,t*1.9+3.));
  return vec4f(c,1.);
 }

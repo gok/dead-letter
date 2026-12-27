@@ -1,4 +1,4 @@
-import {scenePixels,lite} from './sprites.js'
+import {mailCarrier,lite} from './sprites.js'
 const $=s=>document.querySelector(s), scene=$('section'), modal=$('dialog')
 let canvas=$('canvas')
 const icons=[
@@ -11,88 +11,171 @@ $('#title').insertAdjacentHTML('afterbegin',icons[0])
 const read=(p,n)=>new TextDecoder().decode(new Uint8Array(wasm.memory.buffer,p,n))
 let render=()=>{},shader
 const {instance:{exports:wasm}}=await WebAssembly.instantiateStreaming(fetch('story.wasm'),{env:{
- display:(p,n)=>update(read(p,n)),pipeline:(p,n)=>shader=read(p,n),draw:t=>render(t)
+ display:(p,n)=>update(read(p,n)),pipeline:(p,n)=>shader=read(p,n),draw:t=>{if(!room)render(t)},position,found
 }})
 function button(parent,label,fn,cls=''){
  const b=document.createElement('button')
  b.className=cls;b.ariaLabel=label;b.onclick=fn;parent.append(b);return b
 }
-const targets=[
- ['Mr. Boggs',12,41,15.5,23],['Bell',27.5,55,6,10],['Sardines',0,74,20,26],['Gull',84,56,15,18],
- ['Ferry',65,29,35,27],['Notice',6,43,6,18],['Moon',52,2,18,30],['Pip',41,54,12,34],['Skull',13,42,4,6],['Other Side',42,32,22,16]
-]
 const portrait=matchMedia('(orientation: portrait)')
-const upright=[
- [15,47,21,15],[36,55,12,8],[0,76,30,22],[73,65,27,14],
- [54,34,46,23],[4,48,11,13],[29,0,46,26],[37,63,24,25],
- [15,47,7,6],[41,26,41,8]
-]
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-let hop=-1000,previousStage='0'
+const names=['Pier 13','Smokery','Lighthouse']
+const pip=mailCarrier()
+const key=document.createElement('div')
+key.id='beak'
+key.innerHTML=icons[2]
+const signal=document.createElement('div')
+signal.id='signal'
+signal.textContent='INK → MOON → SMOKE'
+const aura=document.createElement('div')
+aura.id='aura'
+scene.append(aura,key,pip,signal)
+const areas=[
+ [[1,'Mr. Boggs',12,41,15.5,23],[2,'Bell',27.5,55,6,10],[3,'Sardines',0,74,20,20],[4,'Gull',84,56,15,18],
+ [5,'Ferry',65,29,35,27],[6,'Notice',6,43,6,18],[7,'Moon',52,2,18,30],[9,'Skull',13,42,4,6],[19,'Other Side',42,32,22,16]],
+ [[50,'Chef Inky',51,38,17,22],[51,'Smoker',34,31,16,35],[52,'Ledger',46,61,15,13]],
+ [[54,'Lens',38,2,24,36],[55,'Chest',40,61,20,23],[56,'Lever',36,39,12,21],[57,'Wheel',50,39,14,21]]
+]
+const upright=[[15,47,21,15],[36,55,12,8],[0,76,30,17],[73,65,27,14],[54,34,46,23],[4,48,11,13],[29,0,46,26],[15,47,7,6],[41,26,41,8]]
+const spots=new Map()
+const choices=$('#choices')
+let room=-1,hop=-1000,previousStage='0',lastX=48
+const stamp=button(scene,'Lost stamp',()=>{
+ const [x,y]=perches[room]
+ go(x,y)
+},'stamp')
+const perches=[[16,19],[78,17],[18,17]]
+stamp.innerHTML='<span>✦</span>'
+const recovered=new Set()
+const toast=document.createElement('div')
+toast.id='stampToast'
+toast.setAttribute('role','status')
+toast.hidden=true
+scene.append(toast)
+let timer
+function found(index,count){
+ recovered.add(index)
+ stamp.hidden=true
+ toast.textContent=['The postmark is from tomorrow.','The ink smells like Mum’s kitchen.','That’s my handwriting…'][index]
+ toast.textContent='Stamp '+count+'/3 · '+toast.textContent
+ toast.hidden=false
+ clearTimeout(timer)
+ timer=setTimeout(()=>toast.hidden=true,3000)
+}
+function position(x,y,angle){
+ if(Math.abs(x-lastX)>.03)pip.style.setProperty('--face',x>lastX?-1:1)
+ lastX=x
+ pip.style.left=x+'%'
+ pip.style.top=y+'%'
+ pip.style.rotate=angle+'deg'
+}
+function go(x,y,snap=false){
+ wasm.fly(Math.max(11,Math.min(89,x)),Math.max(16,Math.min(83,y)),snap||reduced.matches)
+}
+scene.addEventListener('click',e=>{
+ if(e.target.closest('button,#choices'))return
+ const bounds=scene.getBoundingClientRect()
+ go(100*(e.clientX-bounds.left)/bounds.width,100*(e.clientY-bounds.top)/bounds.height)
+})
 function interact(id){
  if(!reduced.matches){
    hop=performance.now()
-   const b=spots[id-1]
-   if(b){
-     const ring=document.createElement('i')
-     ring.className='pulse'
-     b.append(ring)
-     ring.animate([{transform:'scale(.25)',opacity:1},{transform:'scale(1.5)',opacity:0}],{duration:440,easing:'ease-out'}).onfinish=()=>ring.remove()
-   }
-   if(id>=33&&id<=35){
-     for(let i=0;i<id-30;i++){
+   if(id>=61&&id<=65){
+     for(let i=0;i<id-60;i++){
        const note=document.createElement('i')
        note.className='chime'
        note.textContent='✦'
-       spots[1].append(note)
-       note.animate([{opacity:1,transform:'translateY(0)'},{opacity:0,transform:'translateY(-2.5em)'}],{delay:i*220,duration:540,fill:'both'}).onfinish=()=>note.remove()
+       spots.get(2).append(note)
+       note.animate([{opacity:1,transform:'translateY(0)'},{opacity:0,transform:'translateY(-2.5em)'}],{delay:i*155,duration:400,fill:'both'}).onfinish=()=>note.remove()
      }
    }
  }
  wasm.action(id)
 }
-const spots=targets.map(([label],i)=>{
- const b=button(scene,label,()=>interact(i+1),'hot')
+function route(side,dir){
+ const b=button(scene,side,()=>interact(40+(room+dir+3)%3),'route')
+ b.id=side
  return b
-})
+}
+const left=route('left',-1),right=route('right',1)
 function layout(){
  const tall=portrait.matches
- canvas.width=tall?1024:1672
+ canvas.width=tall?1024:1671
  canvas.height=tall?1536:941
- spots.forEach((b,i)=>{
- const [x,y,w,h]=tall?upright[i]:targets[i].slice(1)
- b.style.cssText='left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%'
-})
+ for(const b of spots.values())b.remove()
+ spots.clear()
+ areas[room].forEach(([id,label,x,y,w,h],i)=>{
+   if(tall){
+     if(room===0)[x,y,w,h]=upright[i]
+     else {x=(x-31.24)/.3752;w/=.3752}
+   }
+   const b=button(scene,label,()=>{
+     const mid=x+w/2
+     go(mid+(mid>50?-1:1)*(tall?21:13),y+h/2+8)
+     interact(id)
+   },'hot')
+   spots.set(id,b)
+   b.style.cssText='left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%'
+ })
+ scene.append(choices)
 }
-layout()
 portrait.addEventListener('change',()=>{layout();loadArt()})
-const choices=$('#choices')
-scene.append(choices)
+function enter(next){
+ const old=room
+ room=next
+ scene.dataset.room=room
+ stamp.hidden=recovered.has(room)
+ stamp.style.left=perches[room][0]+'%'
+ stamp.style.top=perches[room][1]+'%' 
+ left.textContent='‹ '+names[(room+2)%3]
+ right.textContent=names[(room+1)%3]+' ›'
+ left.ariaLabel=names[(room+2)%3]
+ right.ariaLabel=names[(room+1)%3]
+ $('#place').textContent=names[room]
+ layout()
+ go(old<0?48:next===(old+1)%3?12:88,74,true)
+ if(old>=0){
+   go(room===2?14:48,room===1?81:room===2?69:74)
+   if(!reduced.matches)scene.animate([{opacity:.32},{opacity:1}],{duration:320})
+ }
+}
+const inventory={
+ 10:['Sealed letter',icons[0]],11:['Sardine',icons[1]],12:['Brass key',icons[2]],14:['Ferry ticket',icons[3]],
+ 15:['Smoked sardine',icons[1].replace('#79cddd','#e7772c').replace('white','#ffc55c')],
+ 13:['Glass slide','<svg viewBox="0 0 20 20"><path fill="#82ebfa" d="M2 3H18V17H2Z"/><path fill="#295574" d="M4 5H16V15H4Z"/><path fill="#b6faff" d="M5 10L10 5H13L5 13Z"/></svg>'],
+ 16:['Printing die','<svg viewBox="0 0 20 20"><path fill="#f4b657" d="M2 2H18V18H2Z"/><path fill="#943a28" d="M4 5H16V8H12V15H8V8H4Z"/></svg>']
+}
 function update(data){
- const [stage,held,menu,name,line]=data.split('|')
+ const [place,stage,held,menu,slide,name,line]=data.split('|')
+ if(+place!==room)enter(+place)
+ key.hidden=room!==0||+stage>=3
+ signal.hidden=room!==2||slide==='0'
  $('#speech').innerHTML='<strong>'+name+'</strong>'+line
+ left.hidden=right.hidden=menu!=='0'
  choices.replaceChildren()
- const answers=[[],[[31,'One ticket, please.'],[32,'Has anyone been asking for me?']],[[33,'Three'],[34,'Four'],[35,'Five']]]
- if(+menu)for(const [id,text] of [...answers[menu],[8,'Never mind.']])button(choices,text,()=>interact(id)).textContent=text
+ choices.classList.toggle('code',menu==='2')
+ const answers=[[],[[31,'One ticket, please.'],[32,'Anyone asking for me?']],[[61,'1'],[62,'2'],[63,'3'],[64,'4'],[65,'5']],[[33,'Who’s your best customer?'],[34,'Seen the keeper?']]]
+ if(+menu)for(const [id,text] of [...answers[menu],[8,menu==='2'?'×':'Never mind.']])button(choices,text,()=>interact(id)).textContent=text
  const bag=$('#bag')
  bag.replaceChildren()
- ;[10,...([1,2,4].includes(+stage)?[10+Number(stage)]:[]),0,0,0].slice(0,4).forEach(id=>{
+ const items=[10,[0,11,15,12,16,0,14,0][stage],+stage>=4&&slide==='0'?13:0].filter(Boolean)
+ while(items.length<4)items.push(0)
+ items.forEach(id=>{
  if(!id){bag.insertAdjacentHTML('beforeend','<div class=slot></div>');return}
- const i=id===14?3:id-10
- const label=['Sealed letter','Sardine','Brass key','Ferry ticket'][i]
+ const [label,icon]=inventory[id]
  const b=button(bag,label,()=>interact(id),'slot'+(held==id?' selected':''))
- b.title=label;b.innerHTML=icons[i]
+ b.title=label;b.innerHTML=icon
  })
  if(!reduced.matches){
    $('#speech').animate([{opacity:.45,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:145})
-   if(previousStage!==stage && ['1','2','4'].includes(stage)){
+   if(previousStage!==stage && ['1','2','3','4','6'].includes(stage)){
      bag.children[1].animate([{transform:'translateY(-16px) scale(.75)',opacity:.4},{transform:'scale(1.14)',filter:'brightness(2)'},{transform:'none'}],{duration:450})
    }
  }
  previousStage=stage
- if(stage==='5'){
+ if(stage==='7'){
  modal.innerHTML='<em>CHAPTER ONE COMPLETE</em><h2>'+name+'</h2><p>'+line+'</p>'
- button(modal,'Play again',()=>{modal.close();wasm.action(0)}).textContent='Play again'
+ button(modal,'Play again',()=>{modal.close();recovered.clear();room=-1;toast.hidden=true;wasm.action(0)}).textContent='Play again'
  modal.showModal()
  }
 }
@@ -102,7 +185,7 @@ onkeydown=e=>{if(e.code==='Space'&&!modal.open&&!e.repeat){e.preventDefault();$(
 if(!document.fullscreenEnabled)$('#full').hidden=true
 $('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 $('#help').onclick=()=>{
- modal.innerHTML='<h2>How to play</h2><p>Tap people and objects to investigate. Select an item in your bag, then tap where to use it.</p><p>Use the eye or press Space to reveal hotspots.</p>'
+ modal.innerHTML='<h2>How to play</h2><p>Tap to fly. Use the arrows to travel between the pier, smokery and lighthouse. Select an item in your bag, then tap where to use it.</p><p>Fly through three lost stamps for a secret ending. The eye reveals hotspots. Ask twice for a stronger hint.</p>'
  for(const [text,id] of [['Get a hint',21],['Keep playing',0]])button(modal,text,()=>{modal.close();if(id)wasm.action(id)}).textContent='[ '+text+' ] '
  modal.showModal()
 }
@@ -134,7 +217,7 @@ async function gpu(){
  const staging=new OffscreenCanvas(...size)
  const pixels=staging.getContext('2d',{willReadFrequently:true})
  pixels.drawImage(img,0,0)
- d.queue.writeTexture({texture:tex},scenePixels(pixels,...size,portrait.matches),{bytesPerRow:img.width*4},size)
+ d.queue.writeTexture({texture:tex},pixels.getImageData(0,0,...size).data,{bytesPerRow:img.width*4},size)
  texture=tex
  img.close()
  const group=d.createBindGroup({layout:pipe.getBindGroupLayout(0),entries:[{binding:0,resource:tex.createView()},{binding:1,resource:{buffer}}]})
@@ -150,7 +233,7 @@ async function gpu(){
  render=async t=>{
  if(busy)return
  busy=true
- d.queue.writeBuffer(buffer,0,new Float32Array([t,bounce(),0,0]))
+ d.queue.writeBuffer(buffer,0,new Float32Array([t,bounce(),key.hidden?0:1,0]))
  const encoder=d.createCommandEncoder()
  const pass=encoder.beginRenderPass({colorAttachments:[{view:(output??ctx.getCurrentTexture()).createView(),loadOp:'clear',storeOp:'store'}]})
  pass.setPipeline(pipe);pass.setBindGroup(0,group);pass.draw(3);pass.end()
