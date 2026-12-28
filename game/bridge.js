@@ -1,11 +1,11 @@
-import {mailCarrier,lite} from './sprites.js'
+import {mailCarrier,lite,atmosphere} from './sprites.js'
 const $=s=>document.querySelector(s), scene=$('section'), modal=$('dialog')
 let canvas=$('canvas')
 const icons=[
-'<path fill="#ffdc96" d="M1 4H19V16H1Z"/><path fill="#ab5a30" d="M1 5H3L10 10L17 5H19L10 13Z"/><path fill="#ef4844" d="M8 9H12V13H8Z"/>',
-'<path fill="#79cddd" d="M1 10L5 6H13L16 9L20 5V15L16 11L13 14H5Z"/><path fill="white" d="M4 11H15L12 14H6Z"/><path fill="black" d="M5 8H7V10H5Z"/>',
-'<path stroke="#ffbe48" stroke-width="2.5" d="M12 8L3 17M5 15L8 18M8 12L10 14"/><circle cx="14" cy="6" r="4" stroke="#ffda69" stroke-width="2"/>',
-'<path fill="#ffc171" d="M1 5H19V9H17V11H19V15H1V11H3V9H1Z"/><path stroke="#95373a" stroke-dasharray="2" d="M13 5V15"/><path fill="#95373a" d="M6 8H10V12H6Z"/>'
+ '<rect x="1" y="3.6" width="18" height="13" rx="2" fill="#ffdf9a"/><path d="M2 15L9 9H11L18 15M2 5L10 11L18 5" fill="none" stroke="#c48341" stroke-width=".9"/><circle cx="10" cy="10" r="2.8" fill="#ba3433"/><circle cx="10" cy="10" r="1.7" fill="none" stroke="#fc8663" stroke-width=".45"/>',
+ '<path fill="#79cddd" d="M.5 10Q6 2 15 9L19 5Q18 10 19 15L15 11Q6 18 .5 10"/><path fill="white" d="M1 10Q7 13 15 11Q6 18 1 10"/><circle cx="4.8" cy="9.5" r="1" fill="#241538"/>',
+ '<path stroke="#ec963c" stroke-width="2.7" d="M12 8L3 17M5 15L8 18M8 12L10 14"/><path stroke="#ffe689" stroke-width="1.25" d="M12 8L3 17M5 15L8 18M8 12L10 14"/><circle cx="14" cy="6" r="4" stroke="#ffda69" stroke-width="2.3"/>',
+ '<path fill="#ffc171" d="M1 5Q1 4 2 4H18Q19 4 19 5V8A2 2 0 0 0 19 12V15Q19 16 18 16H2Q1 16 1 15V12A2 2 0 0 0 1 8Z"/><path stroke="#95373a" stroke-dasharray="2" d="M13 5V15"/><circle cx="7" cy="10" r="2.7" fill="#95373a"/>'
 ].map(i=>'<svg viewBox="0 0 20 20">'+i+'</svg>')
 $('#title').insertAdjacentHTML('afterbegin',icons[0])
 const read=(p,n)=>new TextDecoder().decode(new Uint8Array(wasm.memory.buffer,p,n))
@@ -20,10 +20,11 @@ function button(parent,label,fn,cls=''){
 const portrait=matchMedia('(orientation: portrait)')
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const names=['Pier 13','Smokery','Lighthouse']
-const pip=mailCarrier()
+const pip=mailCarrier(),mist=atmosphere(scene)
+let speed=0
 const key=document.createElement('div')
 key.id='beak'
-key.innerHTML=icons[2]
+key.innerHTML='<svg viewBox="0 0 24 54"><g stroke="#b05512" stroke-width="7"><path d="M12 18V49M12 46H20M12 39H17"/><circle cx="12" cy="11" r="8"/></g><g stroke="url(#brass)" stroke-width="4.5"><defs><linearGradient id="brass" x2=".7" y2="1"><stop stop-color="#fffdb9"/><stop offset=".5" stop-color="#ffb829"/><stop offset="1" stop-color="#fff499"/></linearGradient></defs><path d="M12 18V49M12 46H20M12 39H17" stroke="#ffcc4d"/><circle cx="12" cy="11" r="8"/></g></svg>'
 const signal=document.createElement('div')
 signal.id='signal'
 signal.textContent='INK → MOON → SMOKE'
@@ -64,6 +65,7 @@ function found(index,count){
 }
 function position(x,y,angle){
  if(Math.abs(x-lastX)>.03)pip.style.setProperty('--face',x>lastX?-1:1)
+ speed=Math.abs(angle)
  lastX=x
  pip.style.left=x+'%'
  pip.style.top=y+'%'
@@ -229,9 +231,10 @@ async function gpu(){
    readback=d.createBuffer({size:stride*size[1],usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
  }
  const copy=readback
- let busy=false
+ let busy=false,lastDraw=-1
  render=async t=>{
- if(busy)return
+ if(busy||t-lastDraw<.031)return
+ lastDraw=t
  busy=true
  d.queue.writeBuffer(buffer,0,new Float32Array([t,bounce(),key.hidden?0:1,0]))
  const encoder=d.createCommandEncoder()
@@ -274,7 +277,11 @@ function fallback(){
 }
 let last=-100
 function loop(t){
- if(!reduced.matches && t-last>=40){wasm.frame(t/1000);last=t}
+ if(!reduced.matches){
+   if(t-last>=32){mist(t/1000,room,portrait.matches);last=t}
+   wasm.frame(t/1000)
+   pip.pose(t/1000,speed)
+ }
  requestAnimationFrame(loop)
 }
 requestAnimationFrame(loop)

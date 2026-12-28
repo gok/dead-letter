@@ -38,7 +38,7 @@ jobs:
           fi
           rustup target add wasm32-unknown-unknown
           sh build.sh
-          for file in index.html bridge.js sprites.js story.wasm pier.png portrait.png pixel.ttf vt.ttf; do
+          for file in index.html bridge.js sprites.js story.wasm pier.png portrait.png kiln.webp tower.webp fraunces.ttf nunito.ttf; do
             test -s "game/$file" || { echo "::error::Missing game/$file"; exit 1; }
           done
           cp -R game "$RUNNER_TEMP/site"
